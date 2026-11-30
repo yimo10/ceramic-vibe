@@ -1,3 +1,4 @@
+const isMobile = /Android|iPhone|iPad|iPod/.test(navigator.userAgent) && ('ontouchstart' in window);
 import { playPrologue } from './prologue.js';
 import { playCutscene } from './cutscene.js'; // [v10]
 import { Countdown, scorePot, TIMED_SECONDS } from './session.js';
@@ -1230,7 +1231,7 @@ async function main() {
     const only = await pickChapter({ prac: tutApi.canPractice(), paint: tutApi.canPaint() && state.session !== 'timed' }); // "Help": all tutorials, or one chapter
     if (only === null) { tutBusy = false; return; }
     if (session.cd) session.cd.hold('tutorial');
-    try { await runTutorial({ only: only.length ? only : null, api: tutApi, bus, kind: state.session, isHand: () => !!(cam && cam.stream) || !!window.__fakeHand, expandTimeline: () => { try { document.querySelector('#timeline').classList.remove('collapsed'); } catch {} } }); }
+    try { await runTutorial({ only: only.length ? only : null, api: tutApi, bus, kind: state.session, isHand: () => !!(cam && cam.stream) || !!window.__fakeHand, expandTimeline: () => { try { document.querySelector('#timeline').classList.remove('collapsed'); } catch {} } , isMobile}); }
     finally { if (session.cd) session.cd.release('tutorial'); tutBusy = false; }
   };
   $('#btnHelp').addEventListener('click', replayTutorial);

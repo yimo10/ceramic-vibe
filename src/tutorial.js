@@ -90,7 +90,7 @@ export function pickChapter({ prac = true, paint = true } = {}) {
   });
 }
 
-export function runTutorial({ api, bus, kind, isHand, expandTimeline, only }) {
+export function runTutorial({ api, bus, kind, isHand, expandTimeline, only , isMobile}) {
   return new Promise((resolve) => {
     const $ = (q) => document.querySelector(q);
     const btnLabel = (sel) => { const el = $(sel); return el ? el.textContent.replace(/\s+/g, ' ').trim() : ''; };
@@ -100,6 +100,7 @@ export function runTutorial({ api, bus, kind, isHand, expandTimeline, only }) {
     if (!ids.length) { resolve(); return; }
     const HANDONLY = new Set(['hand', 'pinch']);
     let steps = ids.slice(), mouseMode = !!only && !only.includes('hand') && !api.camLive(); // a chapter replay without a camera simply uses the mouse
+    if (isMobile) mouseMode = true;
     if (mouseMode) steps = steps.filter((s) => !HANDONLY.has(s) && s !== 'cam');
     let i = -1, ph = 0, phases = [], glow = null, raf = 0, finished = false, done = false, lastT = 0, S_ = {}, ended = false, camClicked = 0, inOutro = false;
     api.begin();

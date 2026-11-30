@@ -62,7 +62,11 @@ export class CameraController {
   }
 
   async open() {
-    if (this.busy || this.stream) return;
+    const isMobile = /Android|iPhone|iPad|iPod/.test(navigator.userAgent);
+  if (isMobile) return;
+
+  if (this.busy || this.stream) return;
+ 
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.isSecureContext) {
       this.status('cam.insecure', 'error');
       return;
