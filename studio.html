@@ -6,6 +6,8 @@
   <meta name="theme-color" content="#d8bfa5" />
   <title>手势陶艺 · 创作</title>
   <link rel="stylesheet" href="/src/style.css" />
+ 
+
 </head>
 <body class="studio" data-title-key="studio.title">
   <main id="stage">
@@ -169,7 +171,8 @@
   </nav>
 
   <div id="toast" class="toast" role="status"></div>
-  <div class="rotate" data-i18n="rotate.hint">请将设备横屏使用</div>
+  <div class="rotate" data-i18n="rotate.hint" style="display:none;" id="rotateTip">请将设备横屏使用</div>
+
 
   <dialog id="saveDlg">
     <h2 data-i18n="save.title">保存作品</h2>
@@ -218,5 +221,29 @@
   </dialog>
 
   <script type="module" src="/src/studio.js"></script>
+ <script>
+(function(){
+  const isMobile = /Android|iPhone|iPad|iPod/.test(navigator.userAgent);
+  const tip = document.getElementById('rotateTip');
+  const camWin = document.getElementById('camwin');
+
+  if(isMobile){
+    // 手机端：隐藏摄像头面板
+    camWin.style.display = 'none';
+  }else{
+    // 电脑端：保留横屏提示，摄像头正常显示
+    function checkRotate(){
+      if(window.innerHeight > window.innerWidth){
+        tip.style.display = 'flex';
+      }else{
+        tip.style.display = 'none';
+      }
+    }
+    checkRotate();
+    window.addEventListener('resize', checkRotate);
+    camWin.style.display = 'block';
+  }
+})()
+</script>
 </body>
 </html>
