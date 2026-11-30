@@ -1231,6 +1231,7 @@ async function main() {
     const only = await pickChapter({ prac: tutApi.canPractice(), paint: tutApi.canPaint() && state.session !== 'timed' }); // "Help": all tutorials, or one chapter
     if (only === null) { tutBusy = false; return; }
     if (session.cd) session.cd.hold('tutorial');
+    const isMobile = /Android|iPhone|iPad/i.test(navigator.userAgent);
     try { await runTutorial({ only: only.length ? only : null, api: tutApi, bus, kind: state.session, isHand: () => !!(cam && cam.stream) || !!window.__fakeHand, expandTimeline: () => { try { document.querySelector('#timeline').classList.remove('collapsed'); } catch {} } , isMobile}); }
     finally { if (session.cd) session.cd.release('tutorial'); tutBusy = false; }
   };
@@ -1833,3 +1834,36 @@ async function main() {
 }
 
 main();
+// ==========手机右上角悬浮圆形颜色按钮 唤起侧边面板 ==========
+const floatBtn = document.querySelector('#colorFloatingBtn');
+const floatDot = floatBtn?.querySelector('.colorDot');
+const sideEl = document.querySelector('#side');
+
+if (floatBtn && sideEl && floatDot) {
+  // 同步右上角圆圈颜色到当前釉色
+  function updateFloatingColor() {
+    document.documentElement.style.setProperty('--glazeColor', state.glazeHex);
+  }
+  updateFloatingColor();
+
+  // 点圆形按钮：打开 / 关闭侧边面板
+  floatBtn.addEventListener('click', () => {
+    sideEl.classList.toggle('open');
+  });
+
+  // 点面板外面空白处：手机上自动收起面板
+  document.addEventListener('click', (e) => {
+    if (window.innerWidth <= 768) {
+      const clickOnFloat = floatBtn.contains(e.target);
+      const clickOnSide = sideEl.contains(e.target);
+      if (!clickOnFloat && !clickOnSide) {
+        sideEl.classList.remove('open');
+      }
+    }
+  });
+
+  // 选釉色后，圆圈颜色跟着变（监听颜色按钮点击，不依赖内部 setColor）
+  document.addEventListener('click', () => {
+    updateFloatingColor();
+  });
+}

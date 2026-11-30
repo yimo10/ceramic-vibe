@@ -482,3 +482,86 @@ body.cabinet { background: #2a1c2e; background-image: linear-gradient(#33243a 2p
 .tut-ask-card.pixel { width: min(420px, calc(100vw - 32px)); }
 .tut-who { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; } .tut-who canvas { width: 56px; height: 64px; image-rendering: pixelated; background: #e9d9b8; border: 3px solid #23160f; } .tut-who h2 { margin: 0; }
 .tut-menu { display: grid; gap: 8px; } .tut-menu .btn { text-align: left; }
+/* ========== 手机端底部工具栏横向滑动（仅窄屏生效） ========== */
+@media (max-width:768px) {
+  .toolbar {
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    padding: 0 10px 4px;
+    scrollbar-width: none;
+  }
+  .toolbar::-webkit-scrollbar {
+    display: none;
+  }
+  .toolbar .btn {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+}
+/* ========== 手机上方subbar工具栏横向滑动 ========== */
+@media (max-width:768px) {
+  #subbar {
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    padding: 0 10px 4px;
+    scrollbar-width: none;
+  }
+  #subbar::-webkit-scrollbar {
+    display: none;
+  }
+  #subbar .btn, #subbar .segb {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+}
+/* ========== 手机端：右上角悬浮圆形颜色唤起按钮 + #side滑出侧边面板 ========== */
+#colorFloatingBtn {
+  display: none;
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 3px solid #ffffff;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.35);
+  z-index: 1000;
+  cursor: pointer;
+}
+#colorFloatingBtn .colorDot {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  display: block;
+  background: var(--glazeColor, #b86f9a);
+}
+
+@media (max-width:768px) {
+  /* 手机才显示这个圆按钮 */
+  #colorFloatingBtn {
+    display: block;
+  }
+
+  /* 侧边面板从右侧滑出，悬浮层，不碰底部工具栏 */
+  #side{
+    position: fixed;
+    top: 70px;
+    right: 0;
+    height: calc(100vh - 90px);
+    width: 82vw;
+    max-width: 340px;
+    transform: translateX(100%);
+    transition: transform 0.28s ease-out;
+    z-index: 999;
+    overflow-y: auto;
+    background: var(--glass);
+    backdrop-filter: blur(12px) saturate(1.1);
+    -webkit-backdrop-filter: blur(12px) saturate(1.1);
+    border:1px solid var(--line);
+    border-radius:16px 0 0 16px;
+    box-shadow: -6px 0 18px rgba(0,0,0,.35);
+  }
+  #side.open{
+    transform: translateX(0);
+  }
+}

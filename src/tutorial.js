@@ -97,9 +97,13 @@ export function runTutorial({ api, bus, kind, isHand, expandTimeline, only , isM
     const prac = api.canPractice(), paint = prac && api.canPaint() && kind !== 'timed';
     const all = [...(api.camLive() ? [] : ['cam']), 'hand', 'pinch', ...(prac ? ['press', 'pull', 'lift', 'wheel'] : []), ...(paint ? ['paint'] : []), 'orbit', kind === 'timed' ? 'flow' : 'mode'];
     let ids = only ? all.filter((k) => only.includes(k) || (k === 'cam' && only.includes('hand'))) : all;
+    if(isMobile) {
+  ids = ids.filter(x => x !== 'cam');
+}
     if (!ids.length) { resolve(); return; }
     const HANDONLY = new Set(['hand', 'pinch']);
-    let steps = ids.slice(), mouseMode = !!only && !only.includes('hand') && !api.camLive(); // a chapter replay without a camera simply uses the mouse
+    let steps = ids.slice(), mouseMode = !!only && !only.includes('hand') && !api.camLive() || isMobile; // a chapter replay without a camera simply uses the mouse
+
     if (isMobile) mouseMode = true;
     if (mouseMode) steps = steps.filter((s) => !HANDONLY.has(s) && s !== 'cam');
     let i = -1, ph = 0, phases = [], glow = null, raf = 0, finished = false, done = false, lastT = 0, S_ = {}, ended = false, camClicked = 0, inOutro = false;
