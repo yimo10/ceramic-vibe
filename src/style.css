@@ -540,6 +540,9 @@ body.cabinet { background: #2a1c2e; background-image: linear-gradient(#33243a 2p
   /* 手机才显示这个圆按钮 */
   #colorFloatingBtn {
     display: block;
+top: 150px;
+left: 16px;
+right: auto;
   }
 
   /* 侧边面板从右侧滑出，悬浮层，不碰底部工具栏 */
