@@ -568,3 +568,147 @@ right: auto;
     transform: translateX(0);
   }
 }
+/* ============================================================
+   陶艺 studio 竖屏（手机）布局修复
+   用法：放在原样式表之后（先被引入 = 优先级相同但覆盖在后）
+   作用域：只在竖屏且宽度 ≤900px 生效，横屏/桌面端完全不受影响
+   ============================================================ */
+@media (orientation: portrait) and (max-width: 900px) {
+
+  /* ---------- 1. 顶栏：单行排布，绝不溢出，不挤压 ---------- */
+  .topbar {
+    top: calc(8px + env(safe-area-inset-top, 0px));
+    left: 8px; right: 8px;
+    gap: 6px;
+    flex-wrap: nowrap;
+  }
+  .topbar > * { flex: none; white-space: nowrap; }   /* 关键：禁止被压成竖排 */
+  .topbar > .grow { display: none; }                  /* 关键：去掉弹性占位，避免越界 */
+  .topbar > .btn:first-child { margin-right: auto; }  /* 陶柜靠左，其余靠右 */
+
+  .topbar .btn,
+  .topbar .sess-chip,
+  .topbar .sess-hand { padding: 7px 9px; font-size: 12px; line-height: 1.2; }
+
+  #btnView { font-size: 0; padding: 7px 11px; }       /* 重置视角：只留 ⟲ 图标 */
+  #btnView:before { font-size: 15px; margin: 0; }
+  /* 音效类次要控制：仅极窄屏收起，见文件末尾 */
+
+  /* ---------- 2. 时间轴：从“居中悬浮”改为“顶栏下一行、整宽” ---------- */
+  .timeline {
+    top: calc(60px + env(safe-area-inset-top, 0px));
+    left: 8px; right: 8px;
+    width: auto;
+    transform: none;
+  }
+  /* 收起时，右侧那个 ▾ 加大到 32px，手指好点 */
+  .tl-toggle { width: 32px; height: 32px; font-size: 15px; }
+  /* 收起态下，分段控件已经写明模式，去掉重复的模式文字 */
+  body:not(.sess-timed) .timeline.collapsed .tl-cur { display: none; }
+  .timeline.collapsed .tl-toggle { margin-left: auto; }   /* 收起时把 ▾ 顶到最右 */
+  .tl-steps .nd { width: 26px; height: 26px; font-size: 13px; }
+  .tl-steps .lb { display: none; }
+  .tl-steps li.cur .lb { display: block; }
+
+  /* ---------- 3. 底部字幕条：整宽卡片，文字正常换行 ---------- */
+  /*  病根：left:50% + width:auto → 可用宽度只剩半屏，文字被压成一字一行，
+      border-radius:999px 再把细高的盒子渲染成“圆球”                          */
+  .autocap {
+    left: 8px; right: 8px;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    transform: none;
+    width: auto; max-width: none;
+    border-radius: 18px;
+    padding: 10px 14px;
+    gap: 10px;
+  }
+  .autocap #autoText { flex: 1 1 auto; min-width: 0; line-height: 1.35; white-space: normal; }
+  .autocap .kbar { width: 84px; flex: none; }
+  .autocap .btn  { flex: none; padding: 8px 12px; }
+
+  /* ---------- 4. 底部工具栏 ---------- */
+  /*  工具栏：按钮多，保留整宽 + 横向滑动  */
+  .toolbar {
+    left: 8px; right: 8px;
+    transform: none;
+    width: auto; max-width: none;
+    border-radius: 16px;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    overflow-x: auto; overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  /*  子工具栏：只有 2 个按钮，按内容收缩到刚好包住按钮并水平居中，
+      不再整宽拉满、右侧留一大片空白。
+      用 width:max-content 而不是 width:auto —— auto 在 left:50% 下可用宽度只有半屏。 */
+  .subbar {
+    left: 50%; right: auto;
+    transform: translateX(-50%);
+    width: max-content;
+    max-width: calc(100vw - 16px);   /* 超过屏宽时（塑形行）自动横滑，不被截断 */
+    border-radius: 16px;
+    flex-wrap: nowrap;
+    overflow-x: auto; overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .subbar .grp { flex-wrap: nowrap; }
+  .toolbar::-webkit-scrollbar, .subbar::-webkit-scrollbar { display: none; }
+  .toolbar { bottom: calc(8px  + env(safe-area-inset-bottom, 0px)); padding: 6px 8px; }
+  .subbar  { bottom: calc(61px + env(safe-area-inset-bottom, 0px)); padding: 6px 8px; }
+  .toolbar .btn, .subbar .btn { flex: none; padding: 7px 9px; font-size: 12px; }
+
+  /* 工具栏因“保存”而保留时，字幕卡上抬，避免互相压住 */
+  body:has(#btnSave:not([hidden])) .autocap {
+    bottom: calc(70px + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* 三层自下而上的固定叠放：工具栏(8) → 子工具栏(61) → 字幕卡(12 或 70)，互不避让 */
+
+  /* 颜色悬浮钮：下移到时间轴之下 */
+  #colorFloatingBtn { top: calc(172px + env(safe-area-inset-top, 0px)); }
+
+  /* 工具栏可横滑时，右侧渐隐提示“还能滑” */
+  .toolbar { -webkit-mask-image: linear-gradient(90deg,#000 0,#000 calc(100% - 26px),transparent 100%);
+             mask-image: linear-gradient(90deg,#000 0,#000 calc(100% - 26px),transparent 100%); }
+
+  /* ---------- 5. 摄像头窗：缩成左下小窗 ----------
+     注：页面自带的内联脚本在手机 UA 下会把摄像头面板整个隐藏，
+     这段只在“桌面 UA + 窄高窗口”时生效，用于避免 300px 宽的面板压住画面。 */
+  .camwin {
+    --camw: 118px;
+    top: auto;
+    bottom: calc(60px + env(safe-area-inset-bottom, 0px));
+    left: 8px;
+    padding: 6px; gap: 5px;
+  }
+  .camwin .note,
+  .camwin .camstatus,
+  .camwin .field { display: none; }
+  .camwin .camhead { font-size: 11px; }
+  .camwin .btn { font-size: 11px; padding: 6px 4px; }
+}
+
+
+/* ============================================================
+   自动步骤（阴干 / 素烧 / 釉烧 / 冷却）进行中：
+   底部工具区整体收起，只保留“跳过”字幕卡。桌面与手机同样生效。
+   判据用页面自身状态：#autoCap 只有自动步骤时才取消 hidden。
+   ============================================================ */
+body:has(#autoCap:not([hidden])) .subbar {
+  display: none !important;
+}
+/* 工具栏只在它还剩有效按钮时保留（例如冷却后的“保存”） */
+body:has(#autoCap:not([hidden])) .toolbar:not(:has(#btnSave:not([hidden]))) {
+  display: none !important;
+}
+
+/* 极窄竖屏（≤560px）：收起音效类次要控制，给主操作让位置 */
+@media (orientation: portrait) and (max-width: 560px) {
+  #btnMix, #btnSound { display: none; }
+}
+/* 颜色圆钮：只有侧面抽屉真实存在时才显示 */
+body:has(#side[hidden]) #colorFloatingBtn {
+  display: none !important;
+}
