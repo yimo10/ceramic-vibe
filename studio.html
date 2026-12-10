@@ -250,5 +250,151 @@
 <div id="colorFloatingBtn">
   <span class="colorDot"></span>
 </div>
+<!-- 自定义取色面板：替代浏览器原生取色器（手机 WebView / iOS Safari 不支持原生 <input type=color>）
+     用法：整段粘贴到 studio.html 的 </body> 之前 -->
+<style>
+#ccWrap{position:fixed;inset:0;z-index:600;display:flex;align-items:center;justify-content:center;
+  background:rgba(45,30,20,.38);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);}
+#ccWrap[hidden]{display:none!important}
+#ccWrap *{box-sizing:border-box}
+.cc-panel{width:min(340px,calc(100vw - 32px));background:var(--glass,rgba(248,240,228,.97));
+  border:1px solid var(--line,rgba(110,72,44,.18));border-radius:18px;
+  box-shadow:0 10px 32px rgba(60,35,20,.28);padding:16px 16px 14px;color:var(--brown,#4b3427);
+  font-family:var(--ui,system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif);}
+.cc-hd{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:15px;font-weight:600;margin-bottom:14px}
+.cc-prev{width:44px;height:44px;border-radius:50%;flex:none;background:#b86f9a;
+  border:2px solid #fff;box-shadow:0 0 0 1px var(--line,rgba(110,72,44,.18)),0 2px 6px rgba(60,35,20,.2)}
+.cc-row{display:flex;align-items:center;gap:10px;margin:11px 0;font-size:13px}
+.cc-row>span{width:44px;flex:none;opacity:.72}
+.cc-r{-webkit-appearance:none;appearance:none;flex:1;min-width:0;height:22px;border-radius:11px;margin:0;
+  border:1px solid rgba(110,72,44,.2);background:#e9ddcc;outline:none;}
+.cc-r::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:#fff;
+  border:2px solid #b4573a;box-shadow:0 1px 4px rgba(60,35,20,.35);cursor:pointer}
+.cc-r::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:#fff;border:2px solid #b4573a}
+.cc-r.cc-h{background:linear-gradient(90deg,#ff0000,#ffff00,#00ff00,#00ffff,#0000ff,#ff00ff,#ff0000)}
+.cc-acts{display:flex;gap:10px;justify-content:flex-end;margin-top:16px}
+.cc-acts button{appearance:none;-webkit-appearance:none;border:1px solid var(--line,rgba(110,72,44,.18));
+  background:#fff8ec;color:var(--brown,#4b3427);border-radius:12px;padding:9px 20px;font-size:14px;cursor:pointer}
+.cc-acts .cc-ok{background:#b4573a;border-color:#b4573a;color:#fff}
+</style>
+<script>
+(function () {
+  if (window.__ccPanel) return; window.__ccPanel = true;
+
+  var wrap = document.createElement('div');
+  wrap.id = 'ccWrap'; wrap.hidden = true;
+  wrap.innerHTML =
+    '<div class="cc-panel">' +
+      '<div class="cc-hd"><span id="ccTitle">自定义颜色</span><i class="cc-prev"></i></div>' +
+      '<div class="cc-row"><span id="ccL1">色相</span><input class="cc-r cc-h" id="ccH" type="range" min="0" max="360" step="1" value="330"></div>' +
+      '<div class="cc-row"><span id="ccL2">鲜艳度</span><input class="cc-r" id="ccS" type="range" min="0" max="100" step="1" value="40"></div>' +
+      '<div class="cc-row"><span id="ccL3">深浅</span><input class="cc-r" id="ccL" type="range" min="0" max="100" step="1" value="55"></div>' +
+      '<div class="cc-acts"><button type="button" id="ccCancel">取消</button><button type="button" class="cc-ok" id="ccOk">确定</button></div>' +
+    '</div>';
+  document.body.appendChild(wrap);
+
+  var H = wrap.querySelector('#ccH'), S = wrap.querySelector('#ccS'), L = wrap.querySelector('#ccL');
+  var prev = wrap.querySelector('.cc-prev');
+  var baseHex = '#b86f9a';
+
+  function field() { return document.querySelector('input[type="color"]'); }
+
+  /* 让页面自带的原生取色器静默失效，改由本面板接管 */
+  function patch(el) {
+    if (!el || el.__ccPatched) return;
+    el.__ccPatched = true;
+    try { el.showPicker = function () {}; } catch (e) {}
+    try { el.click = function () {}; } catch (e) {}
+  }
+
+  function hex2hsl(hex) {
+    hex = String(hex || '').replace('#', '');
+    if (hex.length === 3) hex = hex[0] + hex[0] + hex[1] + hex[1] + hex[2] + hex[2];
+    if (hex.length !== 6 || /[^0-9a-f]/i.test(hex)) return [330, 40, 55];
+    var r = parseInt(hex.slice(0, 2), 16) / 255, g = parseInt(hex.slice(2, 4), 16) / 255, b = parseInt(hex.slice(4, 6), 16) / 255;
+    var mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn, h = 0, s = 0, l = (mx + mn) / 2;
+    if (d) {
+      s = l > .5 ? d / (2 - mx - mn) : d / (mx + mn);
+      if (mx === r) h = ((g - b) / d + (g < b ? 6 : 0));
+      else if (mx === g) h = (b - r) / d + 2;
+      else h = (r - g) / d + 4;
+      h *= 60;
+    }
+    return [Math.round(h), Math.round(s * 100), Math.round(l * 100)];
+  }
+
+  function hsl2hex(h, s, l) {
+    h = ((h % 360) + 360) % 360; s /= 100; l /= 100;
+    var c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs((h / 60) % 2 - 1)), m = l - c / 2, r, g, b;
+    if (h < 60) { r = c; g = x; b = 0; }
+    else if (h < 120) { r = x; g = c; b = 0; }
+    else if (h < 180) { r = 0; g = c; b = x; }
+    else if (h < 240) { r = 0; g = x; b = c; }
+    else if (h < 300) { r = x; g = 0; b = c; }
+    else { r = c; g = 0; b = x; }
+    function u(v) { v = Math.round((v + m) * 255); return ('0' + Math.max(0, Math.min(255, v)).toString(16)).slice(-2); }
+    return '#' + u(r) + u(g) + u(b);
+  }
+
+  function paint() {
+    var hex = hsl2hex(+H.value, +S.value, +L.value);
+    prev.style.background = hex;
+    S.style.background = 'linear-gradient(90deg,' + hsl2hex(+H.value, 0, +L.value) + ',' + hsl2hex(+H.value, 100, +L.value) + ')';
+    L.style.background = 'linear-gradient(90deg,#000,' + hsl2hex(+H.value, +S.value, 50) + ',#fff)';
+    return hex;
+  }
+
+   /* 通过页面自带的隐藏 input 把颜色写回去（它自己会更新釉色/画笔/质感） */
+  function apply(hex) {
+    var el = field();
+    if (!el) return;
+    el.value = hex;
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    /* 左上角圆点读的是 CSS 变量 --glazeColor，页面只在点击时才刷新它，
+       拖滑块/点确定都刷不到，这里自己同步一次，保证实时一致 */
+    document.documentElement.style.setProperty('--glazeColor', hex);
+  }
+
+  function open(hex) {
+    var en = false;
+    var nm = document.querySelector('.swatch.custom .nm');
+    if (nm) en = /^\s*custom/i.test(nm.textContent || '');
+    var txt = en
+      ? ['Custom colour', 'Hue', 'Vividness', 'Light', 'Cancel', 'OK']
+      : ['自定义颜色', '色相', '鲜艳度', '深浅', '取消', '确定'];
+    wrap.querySelector('#ccTitle').textContent = txt[0];
+    wrap.querySelector('#ccL1').textContent = txt[1];
+    wrap.querySelector('#ccL2').textContent = txt[2];
+    wrap.querySelector('#ccL3').textContent = txt[3];
+    wrap.querySelector('#ccCancel').textContent = txt[4];
+    wrap.querySelector('#ccOk').textContent = txt[5];
+
+    baseHex = hex || '#b86f9a';
+    var hsl = hex2hsl(baseHex);
+    H.value = hsl[0]; S.value = hsl[1]; L.value = hsl[2];
+    paint();
+    wrap.hidden = false;
+  }
+  function close() { wrap.hidden = true; }
+
+  [H, S, L].forEach(function (el) { el.addEventListener('input', function () { apply(paint()); }); });
+  wrap.querySelector('#ccOk').addEventListener('click', function (e) { e.stopPropagation(); close(); });
+  wrap.querySelector('#ccCancel').addEventListener('click', function (e) {
+    e.stopPropagation(); apply(baseHex); close();
+  });
+  wrap.addEventListener('click', function (e) { if (e.target === wrap) { apply(baseHex); close(); } });
+
+  /* 先补丁，再接管点击（capture 阶段保证在页面自带 handler 之前跑） */
+  document.addEventListener('click', function (e) {
+    var el = field(); if (el) patch(el);
+    var t = e.target && e.target.closest && e.target.closest('.swatch.custom, .cust');
+    if (!t || wrap.hidden === false) return;
+    el = field(); if (!el) return;
+    setTimeout(function () { open(el.value); }, 0);
+  }, true);
+
+  var t0 = setInterval(function () { var el = field(); if (el) { patch(el); clearInterval(t0); } }, 500);
+})();
+</script>
 </body>
 </html>
