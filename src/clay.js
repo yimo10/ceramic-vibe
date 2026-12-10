@@ -165,10 +165,10 @@ export class Clay {
   }
   clearGlazeMask() { this.gctx.globalCompositeOperation = 'source-over'; this.gctx.clearRect(0, 0, this.W, this.Hc); this.touchPaint(); }
   // a stroke of the glaze brush: the normal soft stroke code, run on the mask canvas (white = glazed)
-  paintMaskStroke(st, theta, y, sigma, alpha, opacity = 1) {
+   paintMaskStroke(st, theta, y, sigma, alpha, opacity = 1) {
     const sp = this.paint, sc = this.pctx;
     this.paint = this.gmask; this.pctx = this.gctx;
-    try { this.paintStroke(st, theta, y, '#ffffff', sigma, alpha, opacity); } finally { this.paint = sp; this.pctx = sc; }
+    try { this.paintStroke(st, theta, y, '#ffffff', sigma, Math.max(alpha, 0.85), 1); } finally { this.paint = sp; this.pctx = sc; }
   }
   resetPaint() {
     this.pctx.globalCompositeOperation = 'source-over';
