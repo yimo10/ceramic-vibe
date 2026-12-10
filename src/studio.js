@@ -510,21 +510,21 @@ async function main() {
   const pointers = new Map();
   // [v13] on an unglazed body (clay / dry / trimmed / bisque / raw) hand-painted colours and patterns are boosted in saturation so they read clearly
   const BODY_FINISHES = ['clay', 'dry', 'trim', 'bisque', 'raw'];
-  function vivid(hex) {
+   function vivid(hex) {
     if (!BODY_FINISHES.includes(clay.finish.id)) return hex;
     const n = parseInt(hex.slice(1), 16), r = (n >> 16 & 255) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255;
     const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
-    if (d < 0.08) return hex; // greys, black and white stay as they are
+    if (d < 0.08) return hex;
     let l = (mx + mn) / 2, sat = d / (1 - Math.abs(2 * l - 1)), h;
     if (mx === r) h = ((g - b) / d + 6) % 6; else if (mx === g) h = (b - r) / d + 2; else h = (r - g) / d + 4;
-    sat = Math.min(1, sat * 1.6 + 0.25); l = Math.min(0.52, Math.max(0.32, l));
+    sat = Math.min(1, sat * 1.15 + 0.05);
+    l = Math.min(0.62, Math.max(0.30, l));
     const c = (1 - Math.abs(2 * l - 1)) * sat, x = c * (1 - Math.abs(h % 2 - 1)), m = l - c / 2;
     const [rr, gg, bb] = h < 1 ? [c, x, 0] : h < 2 ? [x, c, 0] : h < 3 ? [0, c, x] : h < 4 ? [0, x, c] : h < 5 ? [x, 0, c] : [c, 0, x];
     const hx = (v) => Math.round((v + m) * 255).toString(16).padStart(2, '0');
     return '#' + hx(rr) + hx(gg) + hx(bb);
   }
   const inkOf = (pat) => vivid(pat.ink || state.glazeHex);
-
   function pickOrn(x, y) {
     scene.updateMatrixWorld();
     setRay(x, y);
