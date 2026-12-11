@@ -16,7 +16,7 @@ const S = {
     who: '师傅（我）', skip: '跳过教程', next: '下一步 ›', skipStep: '跳过这一步 ›', ok: '好！', ready: '手热开了！', readyT: '倒计时开始，做件好东西！', readyR: '不赶时间，慢慢捏。', go: '开工', mouse: '改用鼠标',
     camOff: '先让摄像头看见我的手——打开摄像头。', camWait: '浏览器在问摄像头，点“允许”。', camFail: '摄像头没醒。', camFailDetail: { 'cam.denied': '浏览器没给权限。', 'cam.noDevice': '找不到摄像头。', 'cam.busy': '摄像头被别人占着。', 'cam.modelFail': '手势模型没加载上。', 'cam.error': '摄像头出错了。' },
     hand: '举起一只手，离镜头一臂远。', pinch0: '老手艺的手劲：拇指指尖碰食指指尖。', pinch1: '握得稳。现在松手——把手指张开。',
-    tool: '拿起“{b}”这把工具。', stage: '切到“{b}”。', brushTab: '再选“{b}”。',
+        tool: '点一下“{b}”。', stage: '切到“{b}”。', brushTab: '再选“{b}”。',
     move: { press: '指尖放到圆点上（泥团顶），然后拇指食指一捏。', pull: '指尖放到圆点上（侧壁），然后拇指食指一捏。', lift: '指尖放到圆点上（近口沿），然后拇指食指一捏。' },
     pinchT: '捏住：拇指和食指指尖碰在一起。', point: '只伸出食指，指向陶罐。',
     motion: { press: ['捏住别松，往下压——把泥团压开。', '按住左键，从圆点往下拖。'], pull: ['捏住别松，往外拉——让壁变宽。', '按住左键，从圆点往右拖。'], lift: ['捏住别松，手往上提——把壁拉高。', '按住左键，从圆点往上拖。'] }, draw: ['在陶罐上画一笔。', '在陶罐上按住左键拖一笔。'],
@@ -28,7 +28,7 @@ const S = {
     orbit: '按住鼠标中键拖一拖转视角，滚轮拉近拉远。', mode: '“古法制瓷”和“自由创作”随时能切，点一个看看。', flow: '挑战赛按时间线一步步做，做完一步点“下一步”。',
     chipNone: '没看到手', chipHand: '看到了：{g}',
     hNoHand: '摄像头没看到我的手：举到镜头前，手心朝镜头，光线亮一点。', hTool: '点那个发光的按钮。', hMove: '挪手，让圆点落在指尖下。', hPinch: '指尖碰一起（条越过黑线）。', hPoint: '把中指、无名指、小指收起来。',
-    hTop: '还没压开：对准泥团顶部中央往下压。', hMotion: '别松手，沿着箭头慢慢动。', hDraw: '指尖贴着陶罐，慢慢动。', hBack: '工具放下了，重新拿起它。',
+    hTop: '还没压开：对准泥团顶部中央往下压。', hMotion: '别松手，沿着箭头慢慢动。', hDraw: '指尖贴着陶罐，慢慢动。', hBack: '别放下它，再点一下。',
     menuTitle: '想先练哪一段？', menuAll: '从头全部来一遍', menuBasics: '摄像头与手势', menuShape: '按压 · 拉伸 · 提拉', menuWheel: '转盘', menuPaint: '画笔上色', menuView: '视角与模式', menuNo: '算了', menuNA: '（现在用不了）',
     askT: '先热热手，过一遍基本功？', askP: '大约一分钟：怎么捏、换工具、用转盘。只出现一次，之后点“说明”随时重来。', askY: '好，热热手', askN: '不用了'
   },
@@ -36,7 +36,7 @@ const S = {
     who: 'Master (me)', skip: 'Skip tutorial', next: 'Next ›', skipStep: 'Skip this step ›', ok: 'Good!', ready: 'Hands warmed up!', readyT: 'The clock starts. Make something fine!', readyR: 'No rush. Take it slow.', go: 'Get to work', mouse: 'Use mouse instead',
     camOff: 'First, let the camera see my hands. Turn it on.', camWait: 'The browser is asking about the camera. Allow it.', camFail: 'The camera did not wake.', camFailDetail: { 'cam.denied': 'The browser said no.', 'cam.noDevice': 'No camera found.', 'cam.busy': 'Someone else is using it.', 'cam.modelFail': 'The hand model did not load.', 'cam.error': 'The camera complained.' },
     hand: 'Raise one hand, an arm’s length from the lens.', pinch0: 'The old potter’s grip: thumb tip to index fingertip.', pinch1: 'A steady grip. Now let go: open the fingers.',
-    tool: 'Pick up the “{b}” tool.', stage: 'Switch to “{b}”.', brushTab: 'Then choose “{b}”.',
+        tool: 'Tap “{b}”.', stage: 'Switch to “{b}”.', brushTab: 'Then choose “{b}”.',
     move: { press: 'Fingertip on the dot (top of the clay), then pinch thumb and index.', pull: 'Fingertip on the dot (side wall), then pinch thumb and index.', lift: 'Fingertip on the dot (near the rim), then pinch thumb and index.' },
     pinchT: 'Pinch: thumb and index fingertips together.', point: 'Point at the pot with just the index finger.',
     motion: { press: ['Keep pinching and press down: open the clay.', 'Hold the left button and drag down from the dot.'], pull: ['Keep pinching and pull outward: widen the wall.', 'Hold the left button and drag right from the dot.'], lift: ['Keep pinching and raise the hand: pull the wall up.', 'Hold the left button and drag up from the dot.'] }, draw: ['Draw a line on the pot.', 'Hold the left button and draw a line on the pot.'],
@@ -48,7 +48,7 @@ const S = {
     orbit: 'Hold the middle mouse button and drag to turn the view; scroll to zoom.', mode: 'Ancient craft and Free creation switch any time. Try one.', flow: 'The challenge follows the timeline step by step; press Next when a step is done.',
     chipNone: 'No hand seen', chipHand: 'Seen: {g}',
     hNoHand: 'The camera cannot see my hand: raise it to the camera, palm toward the lens, in good light.', hTool: 'Tap the glowing button.', hMove: 'Move the hand so the dot is under the fingertip.', hPinch: 'Bring the fingertips together (bar passes the line).', hPoint: 'Curl the middle, ring and little fingers.',
-    hTop: 'Not open yet: aim at the top centre and press down.', hMotion: 'Keep pinching and move slowly along the arrow.', hDraw: 'Fingertip on the pot, move slowly.', hBack: 'The tool is down. Pick it up again.',
+    hTop: 'Not open yet: aim at the top centre and press down.', hMotion: 'Keep pinching and move slowly along the arrow.', hDraw: 'Fingertip on the pot, move slowly.', hBack: 'It got put down: tap it again.',
     menuTitle: 'What shall I practise?', menuAll: 'Everything, from the start', menuBasics: 'Camera & hand', menuShape: 'Push · Pull · Lift', menuWheel: 'The wheel', menuPaint: 'Brush painting', menuView: 'View & modes', menuNo: 'Never mind', menuNA: '(not available now)',
     askT: 'Warm up first and run through the basics?', askP: 'About a minute: how to shape, switch tools and use the wheel. Shown once; press Help any time to go again.', askY: 'Yes, warm up', askN: 'No thanks'
   }
