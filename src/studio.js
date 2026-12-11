@@ -437,6 +437,7 @@ async function main() {
     opened: () => !clay.solid,
     canPractice: () => !isAncient() || stepId() === 'throw', // shaping tools only work on the throwing step of the traditional process
     canPaint: () => !isAncient(),
+    view: () => ({ yaw: orbit.yaw, pitch: orbit.pitch, zoom: orbit.zoom }),
     potBox() { // screen bounds of the pot (projected from its real extent) so the prompt box can stay off it
       const H = Math.max(clay.height(), 0.3); let rm = 0.4; for (let k = 0; k < 8; k++) for (let f = 0; f <= 4; f++) rm = Math.max(rm, clay.radiusAt(H * f / 4, k * Math.PI / 4));
       try { const rc = canvas.getBoundingClientRect(); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
@@ -560,6 +561,7 @@ async function main() {
   }
   // [v34] 手机端：双指 = 视角（捏合缩放 + 双指拖动环绕），单指仍然只做创作，互不抢手势
   let view2 = null;
+  let gPan = 0, gZoom = 0; // [v35] 一次两指手势里累计的位移/缩放，够量才通知教程，避免误判
   const touchPair = () => {
     const t = [...pointers.values()].filter((q) => q.kind === 'touch');
     if (t.length < 2) return null;
@@ -583,6 +585,10 @@ async function main() {
     orbit.pitch = Math.min(1.5 - PITCH, Math.max(0.03 - PITCH, orbit.pitch));
     orbit.zoom = Math.min(2.4, Math.max(0.35, orbit.zoom / ratio));
     emit('orbit');
+    if (!(ratio > 0) || !Number.isFinite(ratio)) return; // [v35] 教程要把“转视角”和“缩放”分开教，各算各的累计量
+    gPan += Math.hypot(dx, dy); gZoom += Math.abs(Math.log(ratio));
+    if (gPan > 28) { gPan = 0; emit('orbit:pan'); }
+    if (gZoom > 0.06) { gZoom = 0; emit('orbit:zoom'); }
   };
 
   const keyOf = (e) => (e.pointerType === 'mouse' ? 'mouse' : 'p' + e.pointerId);
@@ -595,7 +601,7 @@ async function main() {
     pointers.set(key, p);
        if (e.pointerType !== 'mouse') { // two fingers = view control
       const pr = touchPair();
-      if (pr) { cancelTouchActions(); view2 = pr; return; }
+      if (pr) { cancelTouchActions(); view2 = pr; gPan = 0; gZoom = 0; return; }
     }
     beginAction(p, mouseAction(e));
   });
@@ -615,7 +621,7 @@ async function main() {
     const key = keyOf(e);
     const p = pointers.get(key);
     if (!p) return;
-    if (p.kind === 'mouse') beginAction(p, null); else { pointers.delete(key); if (view2 && !touchPair()) view2 = null; }
+    if (p.kind === 'mouse') beginAction(p, null); else { pointers.delete(key); if (view2 && !touchPair()) { view2 = null; gPan = 0; gZoom = 0; } }
   };
   canvas.addEventListener('pointerup', endPtr);
   canvas.addEventListener('pointercancel', endPtr);
@@ -1962,3 +1968,4 @@ if (floatBtn && sideEl && floatDot) {
   syncFloatGlyph();
   (function tickGlyph() { syncFloatGlyph(); requestAnimationFrame(tickGlyph); })();
 }
+//（注：内容由AI生成）
