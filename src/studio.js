@@ -1866,4 +1866,68 @@ if (floatBtn && sideEl && floatDot) {
   document.addEventListener('click', () => {
     updateFloatingColor();
   });
+  // ===== 圆钮：显示当前正在选的东西（纹样图案 / 釉料图标 / 饰品图标 / 纯色圆点）=====
+  floatBtn.querySelectorAll('canvas,span.glyph').forEach((e) => e.remove()); // 清掉旧版本可能残留的图层
+  const glyphCv = document.createElement('canvas');
+  glyphCv.width = glyphCv.height = 96; glyphCv.className = 'glyph';
+  glyphCv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:none;';
+  floatBtn.appendChild(glyphCv);
+  const glyphIco = document.createElement('span');
+  glyphIco.className = 'glyph';
+  glyphIco.style.cssText = 'position:absolute;inset:0;display:none;align-items:center;justify-content:center;font-size:22px;line-height:1;pointer-events:none;';
+  floatBtn.appendChild(glyphIco);
+  const lumOf = (hex) => { let h = String(hex).replace('#', ''); if (h.length === 3) h = h.split('').map((c) => c + c).join(''); const n = parseInt(h, 16) || 0; return (0.2126 * ((n >> 16) & 255) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255; };
+  const darken = (hex, k = 0.6) => { const n = parseInt(String(hex).replace('#', ''), 16) || 0; const f = (v) => Math.max(0, Math.min(255, Math.round(v * k))); return '#' + [f((n >> 16) & 255), f((n >> 8) & 255), f(n & 255)].map((v) => v.toString(16).padStart(2, '0')).join(''); };
+  const CREAM = '#f8f0e2';
+  // 当前该显示什么：按工序判断（注意：古法里 装饰步 stage='glaze'，施釉步 stage='decor'）
+  function currentGlyph() {
+    if (state.stage === 'decor' && state.decorTab === '3d' && state.selOrn) {
+      const o = ORNAMENTS.find((q) => q.id === state.selOrn);
+      if (o) return { kind: 'ico', icon: o.icon, bg: CREAM };
+    }
+    if (state.stage === 'glaze' && state.paintTool === 'pattern') return { kind: 'pat', bg: CREAM };
+    if (state.stage === 'decor' && state.decorTab === 'texture') {
+      const b = document.querySelector('#texList .item[aria-pressed="true"]');
+      if (b) { const t = (b.textContent || '').trim(); return { kind: 'ico', icon: t.split(/\s+/)[0] || '✨', bg: CREAM }; }
+    }
+    return { kind: 'dot' };
+  }
+  let patKey = '';
+  function drawGlyphPattern() {
+    const pat = patternById(state.pattern.id);
+    let ink = pat.ink || state.glazeHex;
+    if (Math.abs(lumOf(ink) - lumOf(CREAM)) < 0.16) ink = darken(ink);
+    const ctx = glyphCv.getContext('2d');
+    ctx.clearRect(0, 0, glyphCv.width, glyphCv.height);
+    ctx.save();
+    ctx.translate(glyphCv.width / 2, glyphCv.height / 2);
+    ctx.scale(glyphCv.width * 0.58, glyphCv.height * 0.58);
+    pat.render(ctx, ink);
+    ctx.restore();
+  }
+  function syncFloatGlyph() {
+    try {
+      document.documentElement.style.setProperty('--glazeColor', state.glazeHex);
+      const g = currentGlyph();
+      if (g.kind === 'pat') {
+        if (g.bg) floatDot.style.background = g.bg; else floatDot.style.removeProperty('background');
+        glyphIco.style.display = 'none'; glyphIco.textContent = '';
+        glyphCv.style.display = 'block';
+        const k = state.pattern.id + '|' + state.glazeHex;
+        if (k !== patKey) { patKey = k; drawGlyphPattern(); }
+        return;
+      }
+      glyphCv.style.display = 'none'; patKey = '';
+      if (g.kind === 'ico') {
+        if (g.bg) floatDot.style.background = g.bg; else floatDot.style.removeProperty('background');
+        if (glyphIco.textContent !== g.icon) glyphIco.textContent = g.icon;
+        glyphIco.style.display = 'flex';
+        return;
+      }
+      glyphIco.style.display = 'none'; glyphIco.textContent = '';
+      floatDot.style.removeProperty('background');
+    } catch (err) { /* 任何异常都不能让圆钮卡死 */ }
+  }
+  syncFloatGlyph();
+  (function tickGlyph() { syncFloatGlyph(); requestAnimationFrame(tickGlyph); })();
 }
