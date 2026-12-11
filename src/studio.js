@@ -558,6 +558,32 @@ async function main() {
     if (state.stage === 'glaze') return state.paintTool === 'pattern' ? 'pattern' : 'glaze'; // [v17] Painting stage: brush or pattern stamps
     return state.decorTab === '3d' ? 'drag' : 'gbrush'; // Decoration: Texture = glaze brush
   }
+  // [v34] 手机端：双指 = 视角（捏合缩放 + 双指拖动环绕），单指仍然只做创作，互不抢手势
+  let view2 = null;
+  const touchPair = () => {
+    const t = [...pointers.values()].filter((q) => q.kind === 'touch');
+    if (t.length < 2) return null;
+    const a = t[0], b = t[1];
+    return { dist: Math.hypot(a.x - b.x, a.y - b.y) || 1, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 };
+  };
+  const cancelTouchActions = () => {
+    for (const q of pointers.values()) {
+      if (q.kind !== 'touch') continue;
+      if (q.action) { try { beginAction(q, null); } catch {} }
+      q.action = null;
+    }
+  };
+  const panPinch = () => {
+    const pr = touchPair();
+    if (!pr || !view2) return;
+    const dx = pr.mx - view2.mx, dy = pr.my - view2.my, ratio = pr.dist / view2.dist;
+    view2 = pr;
+    orbit.yaw -= dx * 0.008;
+    orbit.pitch += dy * 0.008;
+    orbit.pitch = Math.min(1.5 - PITCH, Math.max(0.03 - PITCH, orbit.pitch));
+    orbit.zoom = Math.min(2.4, Math.max(0.35, orbit.zoom / ratio));
+    emit('orbit');
+  };
 
   const keyOf = (e) => (e.pointerType === 'mouse' ? 'mouse' : 'p' + e.pointerId);
   canvas.addEventListener('pointerdown', (e) => {
@@ -567,6 +593,10 @@ async function main() {
     const p = pointers.get(key) || { kind: e.pointerType === 'mouse' ? 'mouse' : 'touch', action: null };
     p.x = e.clientX; p.y = e.clientY; p.prevY = e.clientY;
     pointers.set(key, p);
+       if (e.pointerType !== 'mouse') { // two fingers = view control
+      const pr = touchPair();
+      if (pr) { cancelTouchActions(); view2 = pr; return; }
+    }
     beginAction(p, mouseAction(e));
   });
   canvas.addEventListener('pointermove', (e) => {
@@ -578,13 +608,14 @@ async function main() {
       pointers.set('mouse', p);
     }
     p.x = e.clientX; p.y = e.clientY;
+        if (e.pointerType !== 'mouse' && view2) panPinch();
   });
   const endPtr = (e) => {
     if (e.pointerType === 'mouse' && e.button === 1) return; // [v5] releasing the middle button is a view action only
     const key = keyOf(e);
     const p = pointers.get(key);
     if (!p) return;
-    if (p.kind === 'mouse') beginAction(p, null); else pointers.delete(key);
+    if (p.kind === 'mouse') beginAction(p, null); else { pointers.delete(key); if (view2 && !touchPair()) view2 = null; }
   };
   canvas.addEventListener('pointerup', endPtr);
   canvas.addEventListener('pointercancel', endPtr);
