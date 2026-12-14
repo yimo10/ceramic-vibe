@@ -15,7 +15,7 @@ export const N_MIN = 8;
 export const FLOOR_ROW = 3;
 export const THICK_MIN = 0.055;
 export const THICK_MAX = 0.4;
-export const R_MIN = 0.16;
+export const R_MIN = 0.10;
 export const R_MAX = 1.15;
 // [v20] glaze-type finishes (crackle, crystal, ...) show ONLY where paint has been applied; these body looks stay on the whole pot
 const BODY_IDS = ['clay', 'dry', 'trim', 'bisque', 'raw'];
@@ -71,7 +71,7 @@ export function presetOutline(name) {
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 // [v3] soft limits: instead of cutting the radius flat at R_MIN / R_MAX (which made hard, stepped plateaus), the value
 // eases into the limit along an exponential knee, so extreme pulls keep a rounded profile.
-const KNEE = 0.12;
+const KNEE = 0.08;
 function softLimit(v) {
   const hi = R_MAX - KNEE, lo = R_MIN + KNEE;
   if (v > hi) return hi + KNEE * (1 - Math.exp(-(v - hi) / KNEE));
