@@ -120,6 +120,8 @@ const dict = {
     'undo': '撤销',
     'reset': '重来',
     'save': '保存',
+    'submit': '交作品',
+    'submit.confirm': '现在交作品并评分？',
     'help': '说明',
     'glaze.title': '颜料',
     'paint.brush': '画笔',
@@ -308,6 +310,8 @@ const dict = {
     'undo': 'Undo',
     'reset': 'Reset',
     'save': 'Save',
+    'submit': 'Hand in',
+    'submit.confirm': 'Hand in now and get scored?',
     'help': 'Help',
     'glaze.title': 'Pigment',
     'paint.brush': 'Brush',
@@ -422,3 +426,4 @@ export function initLangToggle(btn) {
   onLang(paint);
   paint();
 }
+//（注：内容由AI生成）

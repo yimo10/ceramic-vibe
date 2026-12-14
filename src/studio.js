@@ -1214,7 +1214,11 @@ async function main() {
     $('#texOpacityRow').hidden = anc_; // the fired glaze has its own fixed look in the process mode
     $('#btnNext').hidden = !(anc_ && ['throw', 'trim', 'decor', 'glaze'].includes(id));
     $('#btnPrev').hidden = !(anc_ && (['trim', 'decor', 'glaze'].includes(id) || (id === 'cool' && !anc.saved))); // [v8] go back one step; [v14] also from the finished pot, until it has been saved
-    $('#btnSave').hidden = anc_ && !(id === 'cool' && anc.finished);
+    // [v36] 限时挑战：出窑后底部主按钮是“交作品”，拍卖结束后才出“保存”；轻松创作一直是“保存”
+    const timed = state.session === 'timed';
+    $('#btnSubmit').hidden = !(anc_ && timed && id === 'cool' && anc.finished && !session.ended);
+    $('#btnSave').hidden = anc_ && !session.ended;
+    $('#btnSubmit').textContent = t('submit');
     $('#texAncientNote').hidden = true;
     $('#btnPause').hidden = $('#btnUndo').hidden = $('#btnReset').hidden = anc_ && !['throw', 'decor', 'glaze', 'trim'].includes(id);
     if (anc_) {
@@ -1734,6 +1738,8 @@ async function main() {
     else if (id === 'decor') goStep(STEP_IDX.glaze);
     else if (id === 'glaze') goStep(STEP_IDX.fire);
   });
+  // [v36] 限时挑战：出窑后交作品（确认后进拍卖结算）
+  $('#btnSubmit').addEventListener('click', () => { if (confirm(t('submit.confirm'))) endSession(); });
   // [v8] "Previous step": back to the last interactive step (the automatic ones in between are skipped)
   $('#btnPrev').addEventListener('click', () => {
     const id = stepId();
@@ -1820,7 +1826,7 @@ async function main() {
   document.addEventListener('click', (e) => {
     const b = e.target.closest && e.target.closest('button, .btn, .swatch, label.item, .pgrid > *, .tray > *');
     if (!b || b.closest('dialog#kilnDlg')) return;
-    if (['btnNext', 'btnPrev', 'btnSave', 'btnSound', 'btnMix', 'camOpen'].includes(b.id)) return; // these have richer sounds
+    if (['btnNext', 'btnPrev', 'btnSave', 'btnSubmit', 'btnSound', 'btnMix', 'camOpen'].includes(b.id)) return; // these have richer sounds
     if (b.id === 'btnUndo' || b.id === 'btnReset') return sfx.undo();
     if (b.closest('#swatches, #texColors, #patColors, #texList, #patGrid, #ornTray, .minicolors')) return sfx.pick([...b.parentElement.children].indexOf(b));
     return b.classList.contains('tool') || b.classList.contains('stage') ? sfx.tool() : sfx.click();
@@ -1832,7 +1838,7 @@ async function main() {
   }
   function endSession() {
     if (session.ended) return; session.ended = true; sfx.ambientStop();
-    lockStudio();
+    lockStudio(); syncStage();
     if (session.cd) session.cd.stop();
     const gone = showTimeUp();
     setTimeout(() => {
@@ -1845,9 +1851,6 @@ async function main() {
     sfx.ambientStart(); // [v13] soft background music for the whole pottery session (the mute button silences it)
     if (kind === 'timed') {
       session.hud = createHud('timed', () => scorePot(scoreCtx()));
-      const hand = document.createElement('button'); hand.type = 'button'; hand.className = 'sess-hand'; session.hud.chip.after(hand);
-      const paintHand = () => { hand.textContent = getLang() === 'zh' ? '交作品' : 'Hand in'; }; paintHand(); onLang(paintHand);
-      hand.addEventListener('click', () => { if (confirm(getLang() === 'zh' ? '现在交作品并评分？' : 'Hand in now and get scored?')) endSession(); });
       let tl = TIMED_SECONDS, wa; try { const t = +localStorage.getItem('gp-tlimit'); if (t > 0) { tl = t; wa = Math.min(60, t / 2); } } catch {} // test hook
       session.cd = new Countdown(tl, { warnAt: wa, onTick: (sec) => { session.hud.setTime(sec); if (sec <= 10 && sec > 0 && sec !== session.lastSec) { session.lastSec = sec; sfx.tickdown(sec); } }, onWarn: () => { try { sfx.ambientTense(); } catch {} showReminder(); }, // [v23] the last minute: the music turns tense
          onEnd: endSession });
