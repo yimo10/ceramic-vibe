@@ -363,9 +363,13 @@ body.locked #subbar, body.locked #timeline, body.locked .side, body.locked #btnS
 .tut-btns { display: flex; gap: 8px; justify-content: flex-end; }
 .tut button { font: inherit; font-size: 13px; padding: 4px 10px; border: 2px solid #23160f; background: #fff; color: inherit; border-radius: 6px; cursor: pointer; }
 .tut-next, .tut-mouse { background: #f4d35e !important; } .tut-skip { border-style: dashed !important; background: transparent !important; }
-.tut-glow { position: relative; z-index: 150; animation: tutGlow 1.4s ease-in-out infinite; border-radius: 10px; }
-@keyframes tutGlow { 0%, 100% { box-shadow: 0 0 0 3px rgba(244, 211, 94, .65), 0 0 14px 4px rgba(244, 211, 94, .35); } 50% { box-shadow: 0 0 0 5px rgba(244, 211, 94, .95), 0 0 26px 10px rgba(244, 211, 94, .55); } }
-.tut-ring { position: fixed; z-index: 150; pointer-events: none; border-radius: 50%; border: 3px dashed rgba(244, 211, 94, .95); animation: tutGlow 1.4s ease-in-out infinite; }
+/* [v40] 教程发光加强：更粗的亮黄描边 + 更大更亮的外发光，方便新用户一眼看到该点哪 */
+.tut-glow { position: relative; z-index: 150; animation: tutGlow 1.2s ease-in-out infinite; border-radius: 10px; }
+@keyframes tutGlow {
+  0%, 100% { box-shadow: 0 0 0 4px rgba(255, 207, 63, .85), 0 0 18px 6px rgba(255, 180, 40, .55); }
+  50%      { box-shadow: 0 0 0 6px rgba(255, 219, 92, 1), 0 0 32px 14px rgba(255, 170, 30, .75); }
+}
+.tut-ring { position: fixed; z-index: 150; pointer-events: none; border-radius: 50%; border: 3px dashed rgba(244, 211, 94, .95); animation: tutGlow 1.2s ease-in-out infinite; }
 .sess-hand { margin-right: 8px; padding: 6px 10px; font: 700 13px "Courier New", ui-monospace, monospace; background: #f4d35e; color: #23160f; border: 3px solid #23160f; border-radius: 6px; cursor: pointer; }
 /* [v13] Timed challenge: the traditional process is fixed, so the Free/Ancient switch is replaced by a plain label; the label is hidden in Relaxed */
 .tl-fixed { display: none; font: 700 12px/1 var(--ui, system-ui); color: var(--brown); padding: 6px 10px; }
