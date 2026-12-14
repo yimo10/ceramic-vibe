@@ -331,7 +331,13 @@ export function runTutorial({ api, bus, kind, isHand, expandTimeline, only , isM
       for (const y of ys) for (const x of xs) { const s = score(x, y); if (!best || s < best.s) best = { s, x, y }; }
       if (lastPos && lastPos.ph === ph) { const s0 = score(lastPos.x, lastPos.y); if (s0 <= best.s + 6000) best = { s: s0, x: lastPos.x, y: lastPos.y }; }
       lastPos = { x: best.x, y: best.y, ph };
-      bubble.style.left = Math.round(best.x) + 'px'; bubble.style.top = Math.round(best.y) + 'px';
+      if (MOBILE) {
+        // 手机端保持原来的自适应避让（就近找空位，小幅移动）
+        bubble.style.left = Math.round(best.x) + 'px'; bubble.style.top = Math.round(best.y) + 'px'; bubble.style.bottom = 'auto';
+      } else {
+        // [v38] 电脑端固定左下角，不再跟随目标挪动；目标由发光标记 / 箭头 / 聚光灯圈指出
+        bubble.style.left = '12px'; bubble.style.top = 'auto'; bubble.style.bottom = '12px';
+      }
     }
     const tick = (now) => {
       const dt = Math.min(0.1, lastT ? (now - lastT) / 1000 : 0.016); lastT = now;
