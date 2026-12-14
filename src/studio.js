@@ -815,12 +815,12 @@ async function main() {
           const k = clamp(p.holdT / SHAPE_RAMP_S, 0, 1), ease = k * k * (3 - 2 * k);
           // [v3] pressing the dome of a closed lump opens it (pinch pot)
           if (a === 'push' && clay.solid && hit.top && clay.openClay()) { toast(t('msg.opened')); sfx.squish(1); }
-          // [v3] a closed lump is shaped locally (free pinching) even while the turntable spins; hollow vessels keep the ring behaviour
-          clay.deform(hit.theta, hit.y, (a === 'push' ? -1 : 1) * hit.sideSign, PUSH_RATE * dt * ease, SHAPE_SIGMA, !state.paused && !clay.solid);
+          // [v37] 轮子转着时，实心泥团也按整圈响应（和开口后手感一致）；暂停时保持局部捏压
+          clay.deform(hit.theta, hit.y, (a === 'push' ? -1 : 1) * hit.sideSign, PUSH_RATE * dt * ease, SHAPE_SIGMA, !state.paused);
           // [v22] raw clay on a turning wheel: pressing / stretching gradually evens the clay out towards a rotationally symmetric shape
           if (!state.paused && (!isAncient() || stepId() === 'throw')) clay.regularize(dt * REGULARIZE_RATE * ease);
           if (tutApi.cmp) { // [v33] tutorial wheel comparison: the same push goes into two small copies, one "wheel on" (whole ring) and one "wheel off" (only the touched spot)
-            const dirv = (a === 'push' ? -1 : 1) * hit.sideSign, amt = PUSH_RATE * dt * ease, ring = !clay.solid;
+            const dirv = (a === 'push' ? -1 : 1) * hit.sideSign, amt = PUSH_RATE * dt * ease, ring = !state.paused;
             if (p.cmpTheta == null) p.cmpTheta = hit.theta;
             tutApi.cmp.on.deform(hit.theta, hit.y, dirv, amt, SHAPE_SIGMA, ring); tutApi.cmp.on.regularize(dt * REGULARIZE_RATE * ease);
             tutApi.cmp.off.deform(p.cmpTheta, hit.y, dirv, amt, SHAPE_SIGMA, false);
