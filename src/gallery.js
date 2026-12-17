@@ -179,6 +179,8 @@ async function main() {
     $('#pvName').textContent = displayName(w);
     $('#pvImg').src = fixImage(w.image || w.thumb || '');
     $('#pvEdit').hidden = isCommunity;
+    // carry the local work id so the studio restores the saved state instead of a fresh lump
+    $('#pvEdit').href = isCommunity ? 'studio.html' : 'studio.html?id=' + encodeURIComponent(w.id);
     $('#pvDelete').hidden = isCommunity;
     $('#pvPublish').hidden = isCommunity || !!w.pubId; // local piece that is not public yet
     $('#pvUnpub').hidden = !mine;

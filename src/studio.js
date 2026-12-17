@@ -47,8 +47,19 @@ const state = {
 const undoStack = [];
 let editing = null; // { id, name, createdAt } when an existing work was loaded
 
-// [v10] flow: 1) choose Timed / Relaxed, 2) Timed only: the pixel cutscene, 3) the in-context tutorial (not timed), 4) the clock starts. The studio loads underneath.
-const sessionPromise = chooseSession().then(async (kind) => { state.session = kind; if (kind === 'timed') await playCutscene(); else await playPrologue(); return kind; });
+// [v10] flow: choose Timed / Relaxed for a brand-new piece. Editing an existing piece always opens in free/relaxed
+// (no countdown, no ancient-craft process) — the saved pot shape/decals/ornaments are restored on the free canvas.
+const editingId = new URLSearchParams(location.search).get('id');
+const sessionPromise = (async () => {
+  let kind;
+  if (editingId) { kind = 'relaxed'; }
+  else {
+    kind = await chooseSession();
+    if (kind === 'timed') await playCutscene(); else await playPrologue();
+  }
+  state.session = kind;
+  return kind;
+})();
 async function main() {
   applyI18n();
   initLangToggle($('#btnLang'));
