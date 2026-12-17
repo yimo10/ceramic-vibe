@@ -47,6 +47,24 @@ export const getWork = (id) => run('readonly', (s) => s.get(id));
 export const putWork = (w) => run('readwrite', (s) => s.put(w));
 export const deleteWork = (id) => run('readwrite', (s) => s.delete(id));
 
+// ---- public gallery credentials -------------------------------------------------
+// A lightweight local receipt for every piece published to the public gallery. It is kept separately from the
+// work record so that even after the local work is deleted, this receipt still lets the owner take the piece back
+// down from the public cabinet. Stored in localStorage (tiny list, up to 100) to avoid an IndexedDB version upgrade.
+const CREDS_KEY = 'gp-pub-creds';
+export function getPubCreds() {
+  try { return JSON.parse(localStorage.getItem(CREDS_KEY) || '[]'); } catch { return []; }
+}
+export function addPubCred(c) {
+  const all = getPubCreds().filter((x) => x.pubId !== c.pubId);
+  all.unshift(c);
+  try { localStorage.setItem(CREDS_KEY, JSON.stringify(all.slice(0, 100))); } catch {}
+}
+export function removePubCred(pubId) {
+  const all = getPubCreds().filter((x) => x.pubId !== pubId);
+  try { localStorage.setItem(CREDS_KEY, JSON.stringify(all)); } catch {}
+}
+
 // ---- export / import (JSON) ------------------------------------------------------------------
 function toB64(u8) {
   let s = '';
@@ -100,3 +118,4 @@ export async function importAll(text) {
   }
   return n;
 }
+//（注：内容由AI生成）

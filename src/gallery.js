@@ -2,10 +2,11 @@
 //   - Mine: works from the local IndexedDB; can be previewed, edited again or deleted.
 //   - Community: public works fetched from GET /api/works; pictures only, read-only.
 import { t, getLang, applyI18n, onLang, initLangToggle } from './i18n.js';
-import { listWorks, deleteWork, exportAll, importAll } from './store.js';
+import { listWorks, putWork, deleteWork, exportAll, importAll, getPubCreds, removePubCred, addPubCred } from './store.js';
 import { initSfx, sfx, setMuted, isMuted } from './sfx.js';
 import { initMixer, initSoundTest } from './mixerui.js';
-import { CONTACT_EMAIL } from './config.js';
+import { CONTACT_EMAIL, SHARE_ENDPOINT } from './config.js';
+import { loadImage, uploadPhoto } from './kiln.js';
 import { pixelize } from './pixelart.js';
 
 const $ = (s) => document.querySelector(s);
@@ -36,6 +37,8 @@ async function main() {
 
   let mode = 'mine'; // 'mine' | 'community'
   let works = [];
+  let localWorks = []; // local IndexedDB records, kept so the community view can tell which piece belongs to this device
+  let pubCreds = [];  // standalone public receipts, survive even after the local work record is deleted
   let communityError = false;
   let newId = null; try { newId = sessionStorage.getItem('gp-new-work'); sessionStorage.removeItem('gp-new-work'); } catch {}
 
@@ -97,16 +100,43 @@ async function main() {
     const need = Math.max(3, Math.ceil((works.length + 1) / COLS()) + 1);
     for (let i = 0; i < need; i++) addRow();
   }
+  // Normalize a name before comparing: trim, drop all spaces, ignore case. Covers stray spaces / full-width
+  // spacing / capitalization differences between the saved record and the public ledger.
+  const normName = (s) => String(s || '').trim().replace(/\s+/g, '').toLowerCase();
+  // Match a public ledger piece to this device: a local work record first (exact pubId, then same normalized name),
+  // then a standalone public receipt (kept after the local work is deleted). Unnamed pieces are not matched by name.
+  function matchLocal(pub) {
+    if (!normName(pub.name)) return null;
+    const local = localWorks.find((l) => l.pubId === pub.id)
+      || localWorks.find((l) => normName(l.name) === normName(pub.name));
+    if (local) return { local, cred: null };
+    const cred = pubCreds.find((c) => c.pubId === pub.id || normName(c.name) === normName(pub.name));
+    return cred ? { local: null, cred } : null;
+  }
   async function refresh() {
-    if (mode === 'mine') {
-      communityError = false;
-      try { works = await listWorks(); } catch (e) { console.warn(e); works = []; }
-    } else {
+    communityError = false;
+    try { localWorks = await listWorks(); } catch (e) { console.warn(e); localWorks = []; }
+    try { pubCreds = getPubCreds(); } catch (e) { console.warn(e); pubCreds = []; }
+    if (mode === 'community') {
       try {
         const r = await fetch(COMMUNITY_URL);
         if (!r.ok) throw new Error('http ' + r.status);
-        works = await r.json(); communityError = false;
+        works = await r.json();
+        works.forEach((w) => { const m = matchLocal(w); w._local = (m && m.local) || undefined; w._cred = (m && m.cred) || undefined; w._mine = !!m; });
       } catch (e) { console.warn(e); works = []; communityError = true; }
+    } else {
+      // mine mode: also check the ledger so older local pieces that were once public (and never stored a pubId) can still be recognised
+      try {
+        const r = await fetch(COMMUNITY_URL);
+        if (r.ok) {
+          const pub = await r.json();
+          localWorks.forEach((l) => {
+            const hit = pub.find((p) => p.id === l.pubId || (normName(l.name) && normName(p.name) === normName(l.name)));
+            if (hit) { l._mine = true; if (!l.pubId) l.pubId = hit.id; }
+          });
+        }
+      } catch (e) { console.warn(e); }
+      works = localWorks;
     }
     build();
   }
@@ -145,18 +175,86 @@ async function main() {
   function openPreview(w) {
     pvWork = w;
     const isCommunity = !!w.image;
+    const mine = !!(w.pubId || w._mine); // this device owns the piece (local record with pubId, or a matched community piece)
     $('#pvName').textContent = displayName(w);
     $('#pvImg').src = fixImage(w.image || w.thumb || '');
     $('#pvEdit').hidden = isCommunity;
     $('#pvDelete').hidden = isCommunity;
+    $('#pvPublish').hidden = isCommunity || !!w.pubId; // local piece that is not public yet
+    $('#pvUnpub').hidden = !mine;
     $('#pvMeta').textContent = isCommunity
       ? t('pub.authorMeta', { author: w.author || t('pub.authorDefault') })
       : t('preview.created', { date: new Date(w.createdAt || Date.now()).toLocaleDateString(getLang() === 'zh' ? 'zh-CN' : 'en-US') });
     pv.showModal();
   }
   $('#pvClose').addEventListener('click', () => pv.close());
+  function toast(msg) {
+    let el = document.querySelector('.toast');
+    if (!el) { el = document.createElement('div'); el.className = 'toast'; document.body.appendChild(el); }
+    el.textContent = msg; el.classList.add('show');
+    clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove('show'), 1800);
+  }
+  // Publish a local piece to the public gallery (same flow as the studio save dialog): cream backdrop, upload, register.
+  async function publishLocal(rec) {
+    const author = (localStorage.getItem('gp-author') || '').trim().slice(0, 24);
+    const img = await loadImage(rec.thumb);
+    const cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height;
+    const g = cv.getContext('2d');
+    g.fillStyle = '#f0e6d5'; g.fillRect(0, 0, cv.width, cv.height);
+    g.drawImage(img, 0, 0);
+    const share = await uploadPhoto(cv, new URL(SHARE_ENDPOINT, location.href).href);
+    if (!share) throw new Error('no-share');
+    const r = await fetch(new URL('api/works', location.href).href, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: rec.name, author, image: share.image || share.url })
+    });
+    if (!r.ok) throw new Error('http ' + r.status);
+    const j = await r.json();
+    return { pubId: j.id, author, image: share.image || share.url };
+  }
+  // Publish the local piece from the cabinet (no studio detour).
+  $('#pvPublish').addEventListener('click', async () => {
+    if (!pvWork || pvWork.image || pvWork.pubId) return;
+    if (!confirm(t('pub.publishConfirm', { name: displayName(pvWork) }))) return;
+    const btn = $('#pvPublish');
+    btn.disabled = true; btn.textContent = t('pub.publishing');
+    try {
+      const pub = await publishLocal(pvWork);
+      pvWork.pubId = pub.pubId;
+      addPubCred({ pubId: pub.pubId, name: pvWork.name, author: pub.author, image: pub.image, createdAt: Date.now() });
+      await putWork(pvWork);
+      toast(t('pub.publishDone'));
+      pv.close(); refresh();
+    } catch (e) {
+      console.warn(e); toast(t('pub.fail'));
+      btn.disabled = false; btn.textContent = t('pub.publish');
+    }
+  });
+  // Unpublish: remove this piece from the public gallery, keep the local copy on this device.
+  $('#pvUnpub').addEventListener('click', async () => {
+    if (!pvWork) return;
+    const ledgerId = pvWork.pubId || pvWork.id; // a community record's id is already the ledger id
+    if (!ledgerId) return;
+    if (!confirm(t('pub.unpublishConfirm', { name: displayName(pvWork) }))) return;
+    try {
+      const r = await fetch('api/works/' + ledgerId, { method: 'DELETE' });
+      if (!r.ok) throw new Error('http ' + r.status);
+      const localRec = pvWork._local || (pvWork.pubId ? pvWork : null);
+      if (localRec) { delete localRec.pubId; try { await putWork(localRec); } catch (e) { console.warn(e); } }
+      removePubCred(ledgerId); // drop the standalone receipt too
+      toast(t('pub.unpublishDone'));
+      pv.close(); refresh();
+    } catch (e) { console.warn(e); toast(t('pub.unpublishFail')); }
+  });
   $('#pvDelete').addEventListener('click', async () => {
     if (!pvWork || pvWork.image) return;
+    if (!confirm(t('preview.deleteConfirm', { name: displayName(pvWork) }))) return;
+    // If it was public, take it off the public gallery too before deleting the local copy.
+    if (pvWork.pubId) {
+      try { await fetch('api/works/' + pvWork.pubId, { method: 'DELETE' }); } catch (e) { console.warn(e); }
+      removePubCred(pvWork.pubId);
+    }
     try { await deleteWork(pvWork.id); } catch (e) { console.warn(e); return; }
     works = works.filter((x) => x.id !== pvWork.id); art.delete(pvWork.id); pvWork = null; pv.close(); build();
   });

@@ -13,7 +13,7 @@ import { PotMesh } from './pot.js';
 import { FINISHES, ANCIENT_GLAZES } from './finishes.js'; // [v5] ANCIENT_GLAZES: the six glazes of the Ancient Craft glazing step
 import { PATTERNS, CATEGORIES, patternById, drawThumb } from './patterns.js';
 import { ORNAMENTS } from './ornaments.js';
-import { getWork, putWork, newId } from './store.js';
+import { getWork, putWork, newId, addPubCred } from './store.js';
 import { potImage } from './snapshot.js';
 import { CameraController } from './camera.js';
 import { HAND_CONNECTIONS, LEAD_S, MAX_PRED_S, drawFocus } from './gestures.js'; // [v3] LEAD_S / MAX_PRED_S: render-frame hand extrapolation
@@ -1337,9 +1337,13 @@ async function main() {
         body: JSON.stringify({ name: rec.name, author, image: share.image || share.url })
       });
       if (!r.ok) throw new Error('http ' + r.status);
+      const j = await r.json();
+      // ledger id + the public picture, saved back to the work record and also kept as a standalone receipt
+      return { pubId: j.id, author, image: share.image || share.url, name: rec.name };
     } catch (e) {
       console.warn('[publish]', e);
       toast(t('pub.fail'));
+      return null;
     }
   }
 
@@ -1364,7 +1368,14 @@ async function main() {
     if (isAncient()) { anc.saved = rec.id; syncStage(); paintTimeline(); } // [v14] once saved, the finished pot can no longer be taken back through the process
     try { sessionStorage.setItem('gp-new-work', rec.id); } catch {} // the cabinet plays its "new piece" animation for it
     history.replaceState(null, '', '?id=' + encodeURIComponent(rec.id));
-    if (pubCheck.checked) publishWork(rec);
+    if (pubCheck.checked) {
+      const pub = await publishWork(rec);
+      if (pub) {
+        rec.pubId = pub.pubId;
+        addPubCred({ pubId: pub.pubId, name: rec.name, author: pub.author, image: pub.image, createdAt: Date.now() });
+        try { await putWork(rec); } catch (e) { console.warn(e); }
+      }
+    }
     saveDlg.close();
     runKiln(name, isAncient()); // [v3] was: a toast. Now: kiln animation -> picture with QR code (the work is already stored)
   }
