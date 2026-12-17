@@ -70,6 +70,16 @@ export function createWorksHandler({ dir = path.resolve('server/shared'), base =
       return json(res, 200, arr);
     }
 
+    // Unpublish: remove a public work from the ledger by its ledger id.
+    if (req.method === 'DELETE' && /^\/api\/works\/[a-z2-7]{6,12}$/.test(url.pathname)) {
+      const id = url.pathname.split('/').pop();
+      const arr = read();
+      const idx = arr.findIndex((x) => x.id === id);
+      if (idx < 0) return json(res, 404, { error: 'not-found' });
+      arr.splice(idx, 1); write(arr);
+      return json(res, 200, { ok: true });
+    }
+
     next();
   };
 }
