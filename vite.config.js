@@ -2,6 +2,7 @@ import { defineConfig } from 'vite';
 import { fileURLToPath } from 'node:url';
 
 import { createShareHandler } from './server/share.mjs';
+import { createWorksHandler } from './server/works.mjs';
 
 const r = (p) => fileURLToPath(new URL(p, import.meta.url));
 
@@ -10,16 +11,24 @@ const shareServer = () => {
   const handler = createShareHandler({ dir: r('./server/shared') });
   return {
     name: 'share-server',
-    // NOTE: the arrow functions use braces on purpose. Vite treats a *returned* function as a "post hook" and would call it
-    // with the server object, which crashed with "Cannot read properties of undefined (reading 'url')".
+    configureServer(s) { s.middlewares.use(handler); },
+    configurePreviewServer(s) { s.middlewares.use(handler); }
+  };
+};
+
+// [v46] Public gallery ledger endpoint (GET/POST /api/works), same middleware chain in dev / preview.
+const worksServer = () => {
+  const handler = createWorksHandler({ dir: r('./server/shared') });
+  return {
+    name: 'works-server',
     configureServer(s) { s.middlewares.use(handler); },
     configurePreviewServer(s) { s.middlewares.use(handler); }
   };
 };
 
 export default defineConfig({
-  plugins: [shareServer()],
-  base: '/', // relative paths: the built folder works from any sub-path or static host
+  plugins: [shareServer(), worksServer()],
+  base: '/',
   server: { host: true },
   optimizeDeps: { esbuildOptions: { target: 'esnext' } },
   build: {

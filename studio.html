@@ -183,6 +183,14 @@
       <span data-i18n="save.name">作品名称</span>
       <input id="saveName" type="text" maxlength="24" data-i18n-placeholder="save.placeholder" />
     </label>
+    <label class="field pub-row">
+      <span class="pub-check"><input type="checkbox" id="pubCheck" /> <span data-i18n="pub.label">公开到展厅</span></span>
+      <span class="pub-note" data-i18n="pub.note"></span>
+    </label>
+    <label class="field" id="pubAuthorField" hidden>
+      <span data-i18n="pub.author">昵称（可选）</span>
+      <input id="pubAuthor" type="text" maxlength="24" data-i18n-placeholder="pub.authorPlaceholder" />
+    </label>
     <div class="row wrap">
       <button class="btn primary" id="saveGallery" type="button"></button>
       <button class="btn" id="saveCopy" type="button" data-i18n="save.asNew" hidden>另存为新作品</button>
