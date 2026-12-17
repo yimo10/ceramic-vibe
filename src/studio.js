@@ -1214,10 +1214,10 @@ async function main() {
     $('#texOpacityRow').hidden = anc_; // the fired glaze has its own fixed look in the process mode
     $('#btnNext').hidden = !(anc_ && ['throw', 'trim', 'decor', 'glaze'].includes(id));
     $('#btnPrev').hidden = !(anc_ && (['trim', 'decor', 'glaze'].includes(id) || (id === 'cool' && !anc.saved))); // [v8] go back one step; [v14] also from the finished pot, until it has been saved
-    // [v36] 限时挑战：出窑后底部主按钮是“交作品”，拍卖结束后才出“保存”；轻松创作一直是“保存”
+    // [v36] 限时挑战：出窑后底部主按钮是“交作品”，拍卖结束后才出“保存”；轻松创作出窑完成即显示“保存”
     const timed = state.session === 'timed';
     $('#btnSubmit').hidden = !(anc_ && timed && id === 'cool' && anc.finished && !session.ended);
-    $('#btnSave').hidden = anc_ && !session.ended;
+    $('#btnSave').hidden = anc_ && timed && !session.ended;
     $('#btnSubmit').textContent = t('submit');
     $('#texAncientNote').hidden = true;
     $('#btnPause').hidden = $('#btnUndo').hidden = $('#btnReset').hidden = anc_ && !['throw', 'decor', 'glaze', 'trim'].includes(id);
