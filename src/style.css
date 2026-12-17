@@ -720,3 +720,28 @@ body:has(#side[hidden]) #colorFloatingBtn {
   display: none !important;
 }
 /* （注：内容由AI生成） */
+
+/* ---- v46 公开展厅：首页双模式标签 ---- */
+.cab-tabs { display: flex; gap: 8px; justify-content: center; padding: 10px 6px 0; }
+.cab-tab {
+  font: 800 13px/1 "Courier New", monospace; color: #23160f; background: #fff6e0;
+  border: 3px solid #23160f; box-shadow: 3px 3px 0 #8a5a38; padding: 8px 14px;
+  cursor: pointer; border-radius: 0;
+}
+.cab-tab:hover, .cab-tab.active { background: #f4d35e; }
+
+/* 社区作品：直接展示上传的图片（本地作品仍是像素化 canvas） */
+.cell.community img {
+  position: absolute; left: 10%; width: 80%; bottom: 28px; z-index: 2;
+  object-fit: contain; image-rendering: auto;
+}
+
+/* 空态 / 连接失败提示 */
+.cab-notice { margin: 48px 16px; text-align: center; font: 600 14px/1.6 system-ui, sans-serif; color: #f4e8d8; opacity: .85; }
+
+/* 保存弹窗：公开勾选与昵称 */
+.pub-row { gap: 6px; }
+.pub-check { display: flex; align-items: center; gap: 6px; font-weight: 600; }
+.pub-check input { accent-color: var(--terra); width: 18px; height: 18px; }
+.pub-note { font-size: 11px; font-weight: 400; opacity: .7; }
+/* （注：内容由AI生成） */

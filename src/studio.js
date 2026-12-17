@@ -1294,19 +1294,54 @@ async function main() {
   const nameInput = $('#saveName');
   const btnGallery = $('#saveGallery');
   const btnCopy = $('#saveCopy');
+  const pubCheck = $('#pubCheck');
+  const pubAuthor = $('#pubAuthor');
+  const pubAuthorField = $('#pubAuthorField');
   const paintSaveButtons = () => {
     btnGallery.textContent = t(editing ? 'save.overwrite' : 'save.toGallery');
     btnCopy.hidden = !editing;
   };
+  const syncPubAuthorField = () => { pubAuthorField.hidden = !pubCheck.checked; };
   $('#btnSave').addEventListener('click', () => {
     nameInput.value = editing ? editing.name : '';
+    try { pubCheck.checked = localStorage.getItem('gp-pub') === '1'; } catch { pubCheck.checked = false; }
+    try { pubAuthor.value = localStorage.getItem('gp-author') || ''; } catch { pubAuthor.value = ''; }
+    syncPubAuthorField();
     paintSaveButtons();
     $('#savePreview').src = potImage(clay, 360);
     saveDlg.showModal();
     nameInput.focus();
   });
+  pubCheck.addEventListener('change', () => { syncPubAuthorField(); try { localStorage.setItem('gp-pub', pubCheck.checked ? '1' : '0'); } catch {} });
   $('#saveCancel').addEventListener('click', () => saveDlg.close());
   const cleanName = () => nameInput.value.trim().slice(0, 24) || t('untitled');
+
+  // Publish to the public gallery: only runs when the user checks the box.
+  // Uploads the work picture, then registers it in the works ledger. Failure never blocks the local save.
+  async function publishWork(rec) {
+    const author = pubAuthor.value.trim().slice(0, 24);
+    try { try { localStorage.setItem('gp-author', author); } catch {} } catch {}
+    try {
+      const img = await loadImage(rec.thumb);
+      const cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height;
+      const g = cv.getContext('2d');
+      // The snapshot is a transparent PNG; the upload is stored as JPEG, which has no alpha and would turn the
+      // hollow areas black. Paint a warm cream backdrop first so the public picture matches the local cabinet look.
+      g.fillStyle = '#f0e6d5'; g.fillRect(0, 0, cv.width, cv.height);
+      g.drawImage(img, 0, 0);
+      const share = await uploadPhoto(cv, new URL(SHARE_ENDPOINT, location.href).href);
+      if (!share) throw new Error('no-share');
+      const r = await fetch(new URL('api/works', location.href).href, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: rec.name, author, image: share.image || share.url })
+      });
+      if (!r.ok) throw new Error('http ' + r.status);
+    } catch (e) {
+      console.warn('[publish]', e);
+      toast(t('pub.fail'));
+    }
+  }
 
   async function saveWork(asNew) {
     const name = cleanName();
@@ -1329,6 +1364,7 @@ async function main() {
     if (isAncient()) { anc.saved = rec.id; syncStage(); paintTimeline(); } // [v14] once saved, the finished pot can no longer be taken back through the process
     try { sessionStorage.setItem('gp-new-work', rec.id); } catch {} // the cabinet plays its "new piece" animation for it
     history.replaceState(null, '', '?id=' + encodeURIComponent(rec.id));
+    if (pubCheck.checked) publishWork(rec);
     saveDlg.close();
     runKiln(name, isAncient()); // [v3] was: a toast. Now: kiln animation -> picture with QR code (the work is already stored)
   }
