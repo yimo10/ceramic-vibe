@@ -45,6 +45,7 @@ const state = {
   paused: false, mirror: true, hands: [], session: null, locked: false
 };
 const undoStack = [];
+let stepTouched = false; // [v51] true once the player has done any action in the current step
 let editing = null; // { id, name, createdAt } when an existing work was loaded
 
 // [v10] flow: choose Timed / Relaxed for a brand-new piece. Editing an existing piece always opens in free/relaxed
@@ -428,6 +429,7 @@ async function main() {
     undoStack.push(clay.snapshot());
     if (undoStack.length > 24) undoStack.shift();
     btnUndo.disabled = false;
+    stepTouched = true; // [v51] any undoable change counts as an action in this step
   }
   btnUndo.addEventListener('click', () => {
     const s = undoStack.pop();
@@ -979,7 +981,7 @@ async function main() {
     paintColors();
     $('#brushDot').style.background = hex;
     if (state.mode === 'ancient') { // [v5] the glaze is only chosen now, it is applied after the glaze firing
-      if (state.step === STEP_IDX.glaze && ['crystal', 'drip', 'clear'].includes(anc.chosen.id)) { anc.chosen.color = hex; clay.setGlazeLayer(anc.chosen.id, hex); }
+      if (state.step === STEP_IDX.glaze && ['crystal', 'drip', 'clear'].includes(anc.chosen.id)) { anc.chosen.color = hex; clay.setGlazeLayer(anc.chosen.id, hex); stepTouched = true; }
     } else if (state.stage === 'decor' && ['crystal', 'drip'].includes(clay.finish.id)) { // these finishes use the selected colour
       clearTimeout(accentTimer);
       accentTimer = setTimeout(() => { clay.setFinish(clay.finish.id, hex); }, 180);
@@ -1087,7 +1089,7 @@ async function main() {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'item';
     b.addEventListener('click', () => {
-      if (state.mode === 'ancient') { anc.chosen = { id: f.id, color: state.glazeHex }; if (stepId() === 'glaze') clay.setGlazeLayer(f.id, state.glazeHex); syncTextureUi(); return; } // [v20] shown on the painted areas at once
+      if (state.mode === 'ancient') { anc.chosen = { id: f.id, color: state.glazeHex }; stepTouched = true; if (stepId() === 'glaze') clay.setGlazeLayer(f.id, state.glazeHex); syncTextureUi(); return; } // [v20] shown on the painted areas at once
       if (clay.finish.id === f.id) return;
       pushUndo(); clay.setFinish(f.id, state.glazeHex); syncTextureUi();
     });
@@ -1626,12 +1628,13 @@ async function main() {
   function trimTick() {
     if (!isAncient() || stepId() !== 'trim' || anc.trimDone) return;
     anc.trimStrokes++;
+    stepTouched = true; // [v51] scraping counts as an action
     emitShavings(trimPt, 12, 1.6); pm.setTint(lerp3(DRY, TRIM, Math.min(1, anc.trimStrokes / anc.trimNeed)));
     if (anc.trimStrokes < anc.trimNeed) toast('✓ ' + t('tl.trim.progress', { n: anc.trimStrokes, m: anc.trimNeed }));
     if (anc.trimStrokes >= anc.trimNeed) {
       finishTrim(true);
       // [v22] trimming finished: go on to the bisque firing by itself (no confirmation); a short pause lets the shavings and the toast land
-      const tk = anc.token; setTimeout(() => { if (tk === anc.token && isAncient() && stepId() === 'trim' && anc.trimDone && !auto) $('#btnNext').click(); }, 1300);
+      const tk = anc.token; setTimeout(() => { if (tk === anc.token && isAncient() && stepId() === 'trim' && anc.trimDone && !auto) doNext(true); }, 1300);
     }
     paintTimeline();
   }
@@ -1660,7 +1663,7 @@ async function main() {
     if (id === 'throw') state.stage = 'shape';
     else if (id === 'decor') state.stage = 'glaze'; // brush painting (underglaze); the Patterns tab switches to stage 'decor'
     else if (id === 'glaze') { state.stage = 'decor'; state.decorTab = 'texture'; }
-    undoStack.length = 0; btnUndo.disabled = true;
+    undoStack.length = 0; btnUndo.disabled = true; stepTouched = false; // [v51] fresh step: no action yet
     syncStage();
     paintTimeline();
     syncTextureUi();
@@ -1787,15 +1790,22 @@ async function main() {
   $('#camOpen').addEventListener('click', () => emit('cam'));
 
   // the "Next" button of the interactive steps
-  $('#btnNext').addEventListener('click', () => {
+  let nextBusy = false; // [v49] block rapid double-clicks from skipping a step
+  function doNext(auto) {
+    if (nextBusy || !isAncient()) return;
     const id = stepId();
-    if (!isAncient()) return;
+    if (!['throw', 'trim', 'decor', 'glaze'].includes(id)) return;
+    if (!auto && !stepTouched && !confirm(t('tl.next.confirm'))) return; // [v51] only warn when nothing was done in this step; the auto advance skips the prompt
+    nextBusy = true;
+    $('#btnNext').disabled = true;
     if (id === 'trim') finishTrim(false); // pressing Next early still trims the blank
     if (id === 'throw') goStep(STEP_IDX.dry);
     else if (id === 'trim') goStep(STEP_IDX.bisque);
     else if (id === 'decor') goStep(STEP_IDX.glaze);
     else if (id === 'glaze') goStep(STEP_IDX.fire);
-  });
+    setTimeout(() => { nextBusy = false; $('#btnNext').disabled = false; }, 300);
+  }
+  $('#btnNext').addEventListener('click', () => doNext(false));
   // [v36] 限时挑战：出窑后交作品（确认后进拍卖结算）
   $('#btnSubmit').addEventListener('click', () => { if (confirm(t('submit.confirm'))) endSession(); });
   // [v8] "Previous step": back to the last interactive step (the automatic ones in between are skipped)

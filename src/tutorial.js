@@ -289,7 +289,13 @@ export function runTutorial({ api, bus, kind, isHand, expandTimeline, only , isM
     };
     bus.addEventListener('evt', onEvt);
     q('.tut-skip').onclick = finish;
-    q('.tut-next').onclick = () => show(i + 1);
+    let nextBusy = false; // [v49] block rapid double-clicks from skipping a sub-step
+    q('.tut-next').onclick = () => {
+      if (nextBusy) return;
+      nextBusy = true;
+      show(i + 1);
+      setTimeout(() => { nextBusy = false; }, 300);
+    };
     q('.tut-mouse').onclick = () => { mouseMode = true; steps = steps.filter((s) => !HANDONLY.has(s) && s !== 'cam'); show(0); };
     // ---- layout ----
     // The box goes to the free space LEFT or RIGHT of the clay (never over the clay, the dot, the arrow, the button it points at, the camera
