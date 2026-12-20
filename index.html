@@ -69,6 +69,15 @@
     </div>
   </dialog>
 
+  <!-- [v54] generic confirm: Cancel on the left, primary OK on the right (matches the usual habit) -->
+  <dialog id="confirmDlg">
+    <p id="confirmMsg"></p>
+    <div class="row">
+      <button class="btn" id="confirmNo" type="button" data-i18n="common.cancel">取消</button>
+      <button class="btn primary" id="confirmYes" type="button" data-i18n="common.ok">确定</button>
+    </div>
+  </dialog>
+
   <script type="module" src="/src/gallery.js"></script>
 </body>
 </html>
