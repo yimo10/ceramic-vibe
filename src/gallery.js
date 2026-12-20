@@ -2,6 +2,7 @@
 //   - Mine: works from the local IndexedDB; can be previewed, edited again or deleted.
 //   - Community: public works fetched from GET /api/works; pictures only, read-only.
 import { t, getLang, applyI18n, onLang, initLangToggle } from './i18n.js';
+import { askConfirm } from './confirm.js'; // [v54] shared custom confirm dialog
 import { listWorks, putWork, deleteWork, exportAll, importAll, getPubCreds, removePubCred, addPubCred } from './store.js';
 import { initSfx, sfx, setMuted, isMuted } from './sfx.js';
 import { initMixer, initSoundTest } from './mixerui.js';
@@ -218,7 +219,7 @@ async function main() {
   // Publish the local piece from the cabinet (no studio detour).
   $('#pvPublish').addEventListener('click', async () => {
     if (!pvWork || pvWork.image || pvWork.pubId) return;
-    if (!confirm(t('pub.publishConfirm', { name: displayName(pvWork) }))) return;
+    if (!(await askConfirm(t('pub.publishConfirm', { name: displayName(pvWork) })))) return;
     const btn = $('#pvPublish');
     btn.disabled = true; btn.textContent = t('pub.publishing');
     try {
@@ -238,7 +239,7 @@ async function main() {
     if (!pvWork) return;
     const ledgerId = pvWork.pubId || pvWork.id; // a community record's id is already the ledger id
     if (!ledgerId) return;
-    if (!confirm(t('pub.unpublishConfirm', { name: displayName(pvWork) }))) return;
+    if (!(await askConfirm(t('pub.unpublishConfirm', { name: displayName(pvWork) })))) return;
     try {
       const r = await fetch('api/works/' + ledgerId, { method: 'DELETE' });
       if (!r.ok) throw new Error('http ' + r.status);
@@ -251,7 +252,7 @@ async function main() {
   });
   $('#pvDelete').addEventListener('click', async () => {
     if (!pvWork || pvWork.image) return;
-    if (!confirm(t('preview.deleteConfirm', { name: displayName(pvWork) }))) return;
+    if (!(await askConfirm(t('preview.deleteConfirm', { name: displayName(pvWork) })))) return;
     // If it was public, take it off the public gallery too before deleting the local copy.
     if (pvWork.pubId) {
       try { await fetch('api/works/' + pvWork.pubId, { method: 'DELETE' }); } catch (e) { console.warn(e); }

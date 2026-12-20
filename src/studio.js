@@ -8,6 +8,7 @@ import { HAND_POINT } from './handimg.js'; // [v5] onboarding walkthrough
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { t, getLang, applyI18n, onLang, initLangToggle } from './i18n.js';
+import { askConfirm } from './confirm.js'; // [v54] shared custom confirm dialog
 import { Clay, GLAZES, PRESETS, DY, SEGS, FLOOR_ROW, presetOutline, BARE_HEX } from './clay.js';
 import { PotMesh } from './pot.js';
 import { FINISHES, ANCIENT_GLAZES } from './finishes.js'; // [v5] ANCIENT_GLAZES: the six glazes of the Ancient Craft glazing step
@@ -1789,13 +1790,14 @@ async function main() {
   $('#modeAncient').addEventListener('click', () => { setMode('ancient'); emit('mode'); });
   $('#camOpen').addEventListener('click', () => emit('cam'));
 
+  // [v54] generic confirm dialog is now shared in ./confirm.js (askConfirm)
   // the "Next" button of the interactive steps
   let nextBusy = false; // [v49] block rapid double-clicks from skipping a step
-  function doNext(auto) {
-    if (nextBusy || !isAncient()) return;
+  async function doNext(auto) {
+    if (nextBusy || !isAncient() || document.getElementById('confirmDlg').open) return;
     const id = stepId();
     if (!['throw', 'trim', 'decor', 'glaze'].includes(id)) return;
-    if (!auto && !stepTouched && !confirm(t('tl.next.confirm'))) return; // [v51] only warn when nothing was done in this step; the auto advance skips the prompt
+    if (!auto && !stepTouched && !(await askConfirm(t('tl.next.confirm')))) return; // [v51] only warn when nothing was done; the auto advance skips the prompt
     nextBusy = true;
     $('#btnNext').disabled = true;
     if (id === 'trim') finishTrim(false); // pressing Next early still trims the blank
@@ -1807,7 +1809,7 @@ async function main() {
   }
   $('#btnNext').addEventListener('click', () => doNext(false));
   // [v36] 限时挑战：出窑后交作品（确认后进拍卖结算）
-  $('#btnSubmit').addEventListener('click', () => { if (confirm(t('submit.confirm'))) endSession(); });
+  $('#btnSubmit').addEventListener('click', async () => { if (await askConfirm(t('submit.confirm'))) endSession(); });
   // [v8] "Previous step": back to the last interactive step (the automatic ones in between are skipped)
   $('#btnPrev').addEventListener('click', () => {
     const id = stepId();
